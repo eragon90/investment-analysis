@@ -1,0 +1,7 @@
+title: 알파+베타 통합 투자분석 시스템
+description: 정성욱(Supreme Arbiter)을 위한 11인 가상 투자팀(알파팀 5명 + 베타팀 6명) 분석 아카이브
+theme: jekyll-theme-minimal
+exclude:
+  - .claude
+  - .mcp.json
+  - sync_portfolio.py

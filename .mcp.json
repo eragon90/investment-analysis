@@ -1,0 +1,28 @@
+{
+  "_comment": "MCP server configuration for Claude Code. Adjust URLs and authentication to your environment. Reference: https://docs.claude.com/en/docs/claude-code/mcp",
+
+  "mcpServers": {
+    "fmp": {
+      "type": "http",
+      "url": "https://financialmodelingprep.com/mcp",
+      "_description": "Financial Modeling Prep — US equities fundamentals, charts, news, economics"
+    },
+    "playmcp": {
+      "type": "http",
+      "url": "https://playmcp.kakao.com/mcp",
+      "_description": "PlayMCP — opendart, NaverSearch, UsStockInfo, korea-stock-analyzer, KoreanLaw"
+    },
+    "morningstar": {
+      "type": "http",
+      "url": "https://mcp.morningstar.com/mcp",
+      "_description": "Morningstar — ETF and fund analysis"
+    }
+  },
+
+  "_install_note": [
+    "1. Some servers require authentication. Run: claude mcp login <server-name>",
+    "2. Verify connection: claude mcp list",
+    "3. Remove _comment / _description / _install_note fields if your parser rejects unknown keys",
+    "4. Korean-specific servers (opendart, NaverSearch) are exposed via the PlayMCP gateway above"
+  ]
+}
