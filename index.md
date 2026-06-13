@@ -6,6 +6,10 @@ title: Home
 
 정성욱(Supreme Arbiter)을 위한 11인 가상 투자팀(알파팀 5명 + 베타팀 6명)을 Claude Code에 이식한 투자 분석 아카이브입니다.
 
+## 📊 [포트폴리오 스냅샷 대시보드](dashboard/)
+
+로컬 대시보드(localhost)에서 내보낸 최신 스냅샷 — 보유 종목, 자산 배분, 차트, 최근 리포트.
+
 ## 시스템 문서
 
 - [README — 시스템 소개 및 사용법](README.md)

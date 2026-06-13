@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포트폴리오 스냅샷 — 알파+베타 투자분석</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:         #070c18;
+  --surface:    #0e1623;
+  --surface2:   #151f30;
+  --border:     #1e2d44;
+  --border2:    #243350;
+  --text:       #e2e8f0;
+  --text2:      #94a3b8;
+  --muted:      #4b607a;
+  --accent:     #3b82f6;
+  --accent-dim: #1d3a6e;
+  --green:      #22c55e;
+  --red:        #ef4444;
+  --card-r:     10px;
+  --font:       'Segoe UI', -apple-system, system-ui, sans-serif;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  padding: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.top-bar {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+  padding-bottom: 14px; margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.top-bar h1 { font-size: 18px; font-weight: 700; color: #f1f5f9; }
+.top-bar .meta { font-size: 12px; color: var(--muted); }
+.top-bar .meta a { color: var(--accent); text-decoration: none; }
+.top-bar .meta a:hover { text-decoration: underline; }
+
+.summary-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: var(--card-r);
+  overflow: hidden; margin-bottom: 14px;
+}
+.metric { background: var(--surface); padding: 10px 14px; }
+.metric label { display: block; font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 5px; }
+.metric .val { font-size: 16px; font-weight: 700; line-height: 1.2; }
+.metric .sub { font-size: 11px; margin-top: 3px; font-weight: 600; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--card-r); margin-bottom: 14px; overflow: hidden;
+}
+.card-header {
+  padding: 10px 14px; background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.card-title { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; }
+.badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border2); }
+
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+tr.section td { background: var(--surface2); color: var(--text2); font-weight: 700; text-align: left; font-size: 11px; }
+tbody tr:hover td { background: var(--surface2); }
+
+.charts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 12px; }
+.chart-cell { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.chart-cell .chart-title { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.chart-cell canvas { width: 100% !important; height: 90px !important; }
+
+.reports-list { padding: 4px 0; }
+.report-item { padding: 10px 14px; border-bottom: 1px solid var(--border); display: block; text-decoration: none; color: var(--text); }
+.report-item:last-child { border-bottom: none; }
+.report-item:hover { background: var(--surface2); }
+.report-item .r-name { font-weight: 600; font-size: 13px; }
+.report-item .r-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.report-item .r-preview { font-size: 11px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.chart-wrap { padding: 12px; height: 220px; position: relative; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>📊 포트폴리오 스냅샷</h1>
+  <div class="meta">
+    <span id="updated-at">로딩 중...</span> ·
+    <a href="../">← 홈</a>
+  </div>
+</div>
+
+<div class="summary-strip" id="summary-strip"></div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">포트폴리오 가치 (3개월)</div>
+    <span id="portfolio-change-badge" class="badge">—</span>
+  </div>
+  <div class="chart-wrap"><canvas id="portfolio-canvas"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">보유 종목</div>
+    <span id="pos-count" class="badge">—</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>종목명</th><th>티커</th><th>수량</th><th>평단</th><th>현재가</th>
+        <th>평가금액</th><th>평가손익</th><th>수익률</th><th>당일등락</th><th>비중</th>
+      </tr></thead>
+      <tbody id="positions-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">종목별 차트 (1개월)</div></div>
+  <div class="charts-grid" id="charts-grid"></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">최근 리포트</div></div>
+  <div class="reports-list" id="reports-list"></div>
+</div>
+
+<script>
+function fmtKrw(v) {
+  if (v == null) return '—';
+  const sign = v < 0 ? '-' : '';
+  return sign + '₩' + Math.round(Math.abs(v)).toLocaleString('en-US');
+}
+function fmtUsd(v) {
+  if (v == null) return '—';
+  return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtPct(v, alreadyPct) {
+  if (v == null) return '—';
+  const p = alreadyPct ? v : v * 100;
+  return (p >= 0 ? '+' : '') + p.toFixed(2) + '%';
+}
+function cls(v) { return v >= 0 ? 'pos' : 'neg'; }
+
+fetch('data.json').then(r => r.json()).then(d => {
+  document.getElementById('updated-at').textContent =
+    `스냅샷 생성: ${d.generated_at} · 데이터: ${d.portfolio.source} (${d.portfolio.updated_at})`;
+
+  renderSummary(d.portfolio.summary, d.portfolio.allocation);
+  renderHistory(d.history);
+  renderPositions(d.portfolio.positions, d.portfolio.summary.total_asset_amount);
+  renderCharts(d.charts);
+  renderReports(d.reports);
+}).catch(e => {
+  document.getElementById('updated-at').textContent = '데이터 로딩 실패: ' + e;
+});
+
+function renderSummary(s, alloc) {
+  const kr = alloc.kr || {}, us = alloc.us || {};
+  const krV = kr.evaluated_amount || 0, usV = us.evaluated_amount || 0;
+  const tot = krV + usV || 1;
+  const metrics = [
+    { label: '총 자산', val: fmtKrw(s.total_asset_amount) },
+    { label: '평가손익', val: fmtKrw(s.evaluated_profit_amount), sub: fmtPct(s.profit_rate), cls: cls(s.profit_rate) },
+    { label: 'KRW 현금', val: fmtKrw(s.orderable_amount_krw) },
+    { label: 'USD 현금', val: fmtUsd(s.orderable_amount_usd) },
+    { label: 'KR 비중', val: (krV / tot * 100).toFixed(1) + '%', sub: fmtPct(kr.profit_rate), cls: cls(kr.profit_rate || 0) },
+    { label: 'US 비중', val: (usV / tot * 100).toFixed(1) + '%', sub: fmtPct(us.profit_rate), cls: cls(us.profit_rate || 0) },
+  ];
+  document.getElementById('summary-strip').innerHTML = metrics.map(m => `
+    <div class="metric">
+      <label>${m.label}</label>
+      <div class="val ${m.cls || ''}">${m.val}</div>
+      ${m.sub ? `<div class="sub ${m.cls || ''}">${m.sub}</div>` : ''}
+    </div>`).join('');
+}
+
+function renderHistory(h) {
+  const badge = document.getElementById('portfolio-change-badge');
+  if (!h || !h.history?.length) { badge.textContent = '—'; return; }
+  const chg = h.change_pct;
+  badge.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '% (3M)';
+  badge.className = 'badge ' + cls(chg);
+
+  const labels = h.history.map(x => x.t.slice(5));
+  const values = h.history.map(x => x.v);
+  const isUp = values[values.length - 1] >= values[0];
+
+  new Chart(document.getElementById('portfolio-canvas'), {
+    type: 'line',
+    data: { labels, datasets: [{
+      data: values,
+      borderColor: isUp ? '#3b82f6' : '#ef4444',
+      borderWidth: 2, fill: true,
+      backgroundColor: (ctx) => {
+        const { chart } = ctx;
+        const area = chart.chartArea;
+        if (!area) return 'transparent';
+        const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+        g.addColorStop(0, isUp ? 'rgba(59,130,246,0.30)' : 'rgba(239,68,68,0.22)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        return g;
+      },
+      tension: 0.35, pointRadius: 0, pointHoverRadius: 4,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a2640', borderColor: '#243350', borderWidth: 1, padding: 10,
+          callbacks: { label: c => '  ' + fmtKrw(c.raw) }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#4b607a', font: { size: 9 }, maxTicksLimit: 8 } },
+        y: {
+          position: 'right',
+          grid: { color: 'rgba(30,45,68,0.6)' },
+          ticks: {
+            color: '#4b607a', font: { size: 9 }, maxTicksLimit: 5,
+            callback: v => '₩' + (v >= 1e7 ? (v/1e7).toFixed(1)+'천만' : v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v/1e4).toFixed(0)+'만')
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderPositions(positions, total) {
+  document.getElementById('pos-count').textContent = positions.length + '종목';
+  const kr = positions.filter(p => p.market_type?.startsWith('KR'));
+  const us = positions.filter(p => !p.market_type?.startsWith('KR'));
+  let html = '';
+  const section = (items, flag, label) => {
+    if (!items.length) return;
+    html += `<tr class="section"><td colspan="10">${flag} ${label}</td></tr>`;
+    for (const p of items) {
+      const pnl = p.unrealized_pnl || 0;
+      const rate = p.profit_rate || 0;
+      const day = p.daily_profit_rate || 0;
+      const wPct = total ? (p.market_value || 0) / total * 100 : 0;
+      html += `<tr>
+        <td>${p.name}</td>
+        <td class="mono">${p.symbol}</td>
+        <td>${(+p.quantity).toLocaleString('en-US', { maximumFractionDigits: 4 })}</td>
+        <td style="color:var(--muted)">${fmtKrw(p.average_price)}</td>
+        <td>${fmtKrw(p.current_price)}</td>
+        <td>${fmtKrw(p.market_value)}</td>
+        <td class="${cls(pnl)}">${fmtKrw(pnl)}</td>
+        <td class="${cls(rate)}">${fmtPct(rate)}</td>
+        <td class="${cls(day)}">${fmtPct(day)}</td>
+        <td>${wPct.toFixed(1)}%</td>
+      </tr>`;
+    }
+  };
+  section(kr, '🇰🇷', '한국 시장');
+  section(us, '🇺🇸', '미국 시장');
+  document.getElementById('positions-body').innerHTML = html;
+}
+
+function renderCharts(charts) {
+  const grid = document.getElementById('charts-grid');
+  grid.innerHTML = '';
+  for (const [ticker, c] of Object.entries(charts)) {
+    if (!c.data?.length) continue;
+    const cell = document.createElement('div');
+    cell.className = 'chart-cell';
+    const change = c.change ?? 0;
+    cell.innerHTML = `
+      <div class="chart-title">
+        <span>${ticker}</span>
+        <span class="${cls(change)}">${fmtPct(change, true)}</span>
+      </div>
+      <canvas></canvas>`;
+    grid.appendChild(cell);
+    const canvas = cell.querySelector('canvas');
+    const isUp = change >= 0;
+    new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: c.data.map(x => x.t),
+        datasets: [{
+          data: c.data.map(x => x.c),
+          borderColor: isUp ? '#3b82f6' : '#ef4444',
+          borderWidth: 1.5, fill: false, tension: 0.3,
+          pointRadius: 0, pointHoverRadius: 3,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: true, mode: 'index', intersect: false } },
+        scales: {
+          x: { display: false },
+          y: { display: false }
+        }
+      }
+    });
+  }
+}
+
+function renderReports(reports) {
+  document.getElementById('reports-list').innerHTML = reports.map(r => {
+    const href = '../reports/' + encodeURIComponent(r.name.replace(/\.md$/, '.html'));
+    return `<a class="report-item" href="${href}">
+      <div class="r-name">${r.name}</div>
+      <div class="r-meta">${r.mtime}</div>
+      <div class="r-preview">${r.preview.replace(/\n/g, ' ').replace(/[#>*|-]/g, '').trim()}</div>
+    </a>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
